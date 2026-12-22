@@ -38,16 +38,11 @@ class ChatterboxVC:
     @classmethod
     def from_local(cls, ckpt_dir, device) -> 'ChatterboxVC':
         ckpt_dir = Path(ckpt_dir)
-        
-        # Always load to CPU first for non-CUDA devices to handle CUDA-saved models
-        if device in ["cpu", "mps"]:
-            map_location = torch.device('cpu')
-        else:
-            map_location = None
-            
+
         ref_dict = None
         if (builtin_voice := ckpt_dir / "conds.pt").exists():
-            states = torch.load(builtin_voice, map_location=map_location)
+            # conds.pt was saved on CUDA: load on CPU, __init__ moves it (CPU/MPS)
+            states = torch.load(builtin_voice, map_location="cpu")
             ref_dict = states['gen']
 
         s3gen = S3Gen()
