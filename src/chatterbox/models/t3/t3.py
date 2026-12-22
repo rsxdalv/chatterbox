@@ -627,6 +627,10 @@ def generate_t3_token(
     probs = torch.softmax(logits, dim=-1)
     next_token = torch.multinomial(probs, num_samples=1)  # shape: (B, 1)
 
+    # i_tensor is 0-d. MPS on some PyTorch builds rejects that as an index_select index
+    # ("Dimension specified as -1 but tensor has no dimensions", pytorch/pytorch#160737)
+    i_tensor = i_tensor.reshape(1)
+
     # generated_ids[0, i + bos_len] = next_token.clone()
     generated_ids.index_put_((batch_idx, i_tensor), next_token.squeeze(-1))
 
