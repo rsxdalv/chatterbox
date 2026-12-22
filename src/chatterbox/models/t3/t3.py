@@ -495,9 +495,11 @@ class T3(nn.Module):
                 )
             self.cudagraph_wrapper.guard()
 
-            _generate_token_variants["cudagraphs-manual"] = self.cudagraph_wrapper
-
-        generate_token = _generate_token_variants.get(generate_token_backend, _generate_token_variants["eager"])
+            # not stored in the module-level dict: the wrapper holds the model and
+            # KV cache, which would then survive unloading
+            generate_token = self.cudagraph_wrapper
+        else:
+            generate_token = _generate_token_variants.get(generate_token_backend, _generate_token_variants["eager"])
         if benchmark_t3:
             start = time.time()
             torch.cuda.synchronize() # For benchmarking to have correct it/s
